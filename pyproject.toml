@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "storagelens"
+dynamic = ["version"]
+description = "Read-only storage analyzer and storage health checker for macOS"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["jsonschema>=4", "Pillow>=10"]
+
+[project.scripts]
+storagelens = "storagelens.cli:main"
+
+[tool.setuptools]
+packages = ["storagelens"]
+
+[tool.setuptools.package-data]
+storagelens = ["ui/*", "report.schema.json"]
+
+[tool.setuptools.dynamic]
+version = { attr = "storagelens.__version__" }

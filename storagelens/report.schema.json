@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "storagelens.report/1",
+  "title": "StorageLens report",
+  "description": "Read-only snapshot of a folder tree's disk usage, cleanup candidates and storage health. Sizes are bytes. Fields are only added, never renamed, within schema version 1.",
+  "type": "object",
+  "required": ["schema", "generated_at", "scan", "volume", "summary", "recommendations", "tree", "metrics"],
+  "properties": {
+    "schema": {"const": "storagelens.report/1"},
+    "tool": {"type": "object", "properties": {"name": {"type": "string"}, "version": {"type": "string"}}},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "host": {"type": "object"},
+    "scan": {
+      "type": "object",
+      "required": ["root", "files", "dirs", "allocated_bytes"],
+      "properties": {
+        "root": {"type": "string"},
+        "duration_s": {"type": "number"},
+        "files": {"type": "integer"},
+        "dirs": {"type": "integer"},
+        "allocated_bytes": {"type": "integer", "description": "st_blocks*512, the space the files occupy"},
+        "apparent_bytes": {"type": "integer", "description": "sum of st_size"},
+        "unreadable": {"type": "array", "items": {"type": "object", "properties": {
+          "path": {"type": "string"}, "errno": {"type": ["integer", "null"]}, "reason": {"type": "string"}}}},
+        "unreadable_count": {"type": "integer"},
+        "skipped_mounts": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "volume": {"type": "object", "properties": {
+      "total_bytes": {"type": "integer"}, "free_bytes": {"type": "integer"}, "used_bytes": {"type": "integer"}}},
+    "summary": {
+      "type": "object",
+      "required": ["scanned_bytes", "free_bytes", "safe_bytes", "review_bytes", "free_after_safe_cleanup_bytes", "not_scanned_bytes"],
+      "properties": {
+        "scanned_bytes": {"type": "integer"},
+        "free_bytes": {"type": "integer"},
+        "safe_bytes": {"type": "integer"},
+        "safe_items": {"type": "integer"},
+        "review_bytes": {"type": "integer"},
+        "review_items": {"type": "integer"},
+        "free_after_safe_cleanup_bytes": {"type": "integer"},
+        "not_scanned_bytes": {"type": "integer"},
+        "unreadable_paths": {"type": "integer"},
+        "by_category": {"type": "object", "additionalProperties": {"type": "integer"}}
+      }
+    },
+    "categories": {"type": "object", "additionalProperties": {"type": "string"}},
+    "recommendations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "category", "safety", "bytes", "paths"],
+        "properties": {
+          "id": {"type": "string", "description": "stable rule id; pass to `cleanup --ids` or POST /api/cleanup-script"},
+          "title": {"type": "string"},
+          "category": {"enum": ["package_cache", "build_output", "ai_model", "emulator", "app_cache", "trash", "other"]},
+          "category_label": {"type": "string"},
+          "safety": {"enum": ["safe", "review"]},
+          "rationale": {"type": "string"},
+          "tool_command": {"type": ["string", "null"]},
+          "bytes": {"type": "integer"},
+          "path_count": {"type": "integer"},
+          "paths": {"type": "array", "items": {"type": "object", "properties": {
+            "path": {"type": "string"}, "bytes": {"type": "integer"}, "mtime": {"type": ["integer", "null"]}}}}
+        }
+      }
+    },
+    "tree": {"$ref": "#/$defs/node"},
+    "health": {
+      "type": ["object", "null"],
+      "properties": {
+        "overall": {"enum": ["ok", "warn", "fail", "skipped"]},
+        "checks": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+        "manual_checks": {"type": "array"}
+      }
+    },
+    "metrics": {"type": "object", "additionalProperties": {"type": "number"},
+      "description": "Flat metric name -> number. Labels use Prometheus syntax inside the key."},
+    "caveats": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "required": ["name", "path", "kind", "bytes"],
+      "properties": {
+        "name": {"type": "string"},
+        "path": {"type": "string"},
+        "kind": {"enum": ["dir", "file", "other", "unreadable", "aggregate"]},
+        "bytes": {"type": "integer"},
+        "apparent_bytes": {"type": "integer"},
+        "files": {"type": "integer"},
+        "mtime": {"type": "integer"},
+        "rule": {"type": "string"},
+        "category": {"type": "string"},
+        "safety": {"type": "string"},
+        "children": {"type": "array", "items": {"$ref": "#/$defs/node"}}
+      }
+    },
+    "check": {
+      "type": "object",
+      "required": ["id", "title", "status", "summary"],
+      "properties": {
+        "id": {"type": "string"},
+        "title": {"type": "string"},
+        "status": {"enum": ["ok", "info", "warn", "fail", "skipped", "error"]},
+        "summary": {"type": "string"},
+        "evidence": {"type": "object"},
+        "commands": {"type": "array", "items": {"type": "string"}},
+        "docs": {"type": "array", "items": {"type": "string"}},
+        "interpretation_confidence": {"enum": ["documented", "inferred"]}
+      }
+    }
+  }
+}

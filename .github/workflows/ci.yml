@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The Python that ships with Apple's Command Line Tools: what the app uses.
+          - os: macos-latest
+            python: system
+          - os: macos-latest
+            python: "3.12"
+          - os: ubuntu-latest
+            python: "3.12"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        if: matrix.python != 'system'
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Pick interpreter
+        run: |
+          if [ "${{ matrix.python }}" = system ]; then echo "PY=/usr/bin/python3" >> "$GITHUB_ENV"; else echo "PY=python" >> "$GITHUB_ENV"; fi
+      - run: $PY --version
+      - run: $PY -m pip install --user jsonschema || $PY -m pip install jsonschema
+      - run: $PY -m unittest discover -s tests -v
+      - name: Health checks run read-only on the macOS runner
+        if: runner.os == 'macOS'
+        run: $PY -m storagelens health --no-log || test $? -le 2
+
+  app:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StorageLens-app
+          path: dist/StorageLens.zip
