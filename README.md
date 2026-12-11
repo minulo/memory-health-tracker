@@ -24,10 +24,12 @@ You need macOS 11 or later and Python 3.9+. The Python that comes with
 Apple's Command Line Tools works (`xcode-select --install` if `python3` asks
 you to install them).
 
+Build the app, copy it to `~/Applications`, and open it:
+
 ```bash
 git clone https://github.com/minulo/memory-health-tracker.git
 cd memory-health-tracker
-make install        # builds StorageLens.app and copies it to ~/Applications
+make install
 open ~/Applications/StorageLens.app
 ```
 
@@ -35,13 +37,34 @@ The app starts a local server on 127.0.0.1:8765 and opens the explorer in your
 browser. Use **Quit** on the page to stop it. Its log is
 `~/Library/Logs/StorageLens.log`.
 
-Without building the app:
+### Add StorageLens to the Dock
+
+1. Open Finder and choose **Go > Home**, then open the **Applications** folder
+   there. You can also run the command below to open that folder.
+2. Drag **StorageLens** into the Dock, to the left of the line that separates
+   recently used apps.
 
 ```bash
-make run            # same as: python3 -m storagelens serve --open
-make setup          # optional: a .venv with the `storagelens` command and dev tools
-make test
-make help           # every target
+open ~/Applications
+```
+
+From then on, click the StorageLens icon in the Dock to open the explorer.
+If you close the browser tab while StorageLens is still running, go to
+http://127.0.0.1:8765/ to get it back.
+
+If you remove the icon by accident, add it again the same way.
+
+### Run without building the app
+
+| Command | What it does |
+| --- | --- |
+| `make run` | Scans your home folder and opens the explorer in your browser (same as `python3 -m storagelens serve --open`) |
+| `make setup` | Optional: creates a `.venv` with the `storagelens` command and the dev tools |
+| `make test` | Runs the test suite |
+| `make help` | Lists every target |
+
+```bash
+make run
 ```
 
 ### Seeing everything
@@ -62,16 +85,25 @@ Security and click **Open Anyway**.
 
 ## Command line
 
+| Command | What it does |
+| --- | --- |
+| `python3 -m storagelens serve --open` | Runs the app from a terminal |
+| `python3 -m storagelens scan ~ -o report.json --health` | Writes a JSON report and prints a summary |
+| `python3 -m storagelens health` | Runs only the health checks (exit code 0 ok, 1 warning, 2 failure) |
+| `python3 -m storagelens cleanup report.json --safe -o cleanup.sh` | Writes a cleanup script for every item marked safe |
+| `bash cleanup.sh` | Dry run: prints what the script would do |
+| `DRY_RUN=0 bash cleanup.sh` | Actually removes the files; run it only after you have read the script |
+| `python3 -m storagelens metrics report.json --format prom` | Prints the metrics in Prometheus format |
+| `python3 -m storagelens diff old.json new.json` | Shows what grew between two scans |
+| `python3 -m storagelens schema` | Prints the report's JSON Schema |
+
+A typical scan and cleanup:
+
 ```bash
-python3 -m storagelens serve --open                      # the app, from a terminal
-python3 -m storagelens scan ~ -o report.json --health   # JSON report + summary on stderr
-python3 -m storagelens health                            # health checks only (exit 0 ok, 1 warn, 2 fail)
+python3 -m storagelens scan ~ -o report.json --health
 python3 -m storagelens cleanup report.json --safe -o cleanup.sh
-bash cleanup.sh                  # dry run: prints what it would do
-DRY_RUN=0 bash cleanup.sh        # only after you have read it
-python3 -m storagelens metrics report.json --format prom
-python3 -m storagelens diff old.json new.json            # what grew between two scans
-python3 -m storagelens schema                            # the report's JSON Schema
+bash cleanup.sh
+DRY_RUN=0 bash cleanup.sh
 ```
 
 Folders protected by macOS privacy controls (Desktop, Documents, Downloads,
